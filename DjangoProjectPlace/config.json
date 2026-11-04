@@ -1,0 +1,26 @@
+{
+  "client": {
+    "token": {
+      "hmac_secret_key": "my_secret"
+    },
+    "allow_anonymous_connect_without_token": true,
+    "allowed_origins": ["*"]
+  },
+  "http_api": {
+    "key": "my_api_key"
+  },
+  "admin": {
+    "password": "password",
+    "secret": "secret",
+    "enabled": true
+  },
+  "channel": {
+    "namespaces": [
+      {
+        "name": "canvas",
+        "allow_subscribe_for_client": true,
+        "allow_subscribe_for_anonymous": true
+      }
+    ]
+  }
+}

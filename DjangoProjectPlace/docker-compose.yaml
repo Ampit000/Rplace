@@ -1,0 +1,93 @@
+services:
+  db:
+    image: postgres:17
+    container_name: postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_DB}"
+    ports:
+      - "5432:5432"
+    networks:
+      - backend-network
+    volumes:
+      - local_pg_data:/var/lib/postgresql/data
+
+  main-backend:
+    build: .
+    container_name: django_main
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      - db
+    networks:
+      - backend-network
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: redis_cache
+    restart: always
+    ports:
+      - "6379:6379"
+    command: redis-server --save 20 1 --loglevel warning --requirepass "${REDIS_PASSWORD}"
+    volumes:
+      - redis_data:/data
+    networks:
+      - backend-network
+      - checker
+
+  centrifugo:
+    container_name: centrifugo
+    image: centrifugo/centrifugo:v6
+    volumes:
+      - ./config.json:/centrifugo/config.json
+    command: centrifugo -c config.json
+    ports:
+      - 8001:8000
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    networks:
+      - minio_check
+
+  minio:
+    image: quay.io/minio/minio:latest
+    container_name: minio
+    # Для одного сервера указываем просто путь к папке /data
+    command: server --console-address ":9001" /data
+    ports:
+      - "9000:9000" # API порт
+      - "9001:9001" # Консоль (Web UI)
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    healthcheck:
+      test: [ "CMD", "mc", "ready", "local" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - minio-data:/data
+    networks:
+      - minio_check
+
+networks:
+  backend-network:
+    external: true
+  checker:
+    external: true
+  minio_check:
+    external: true
+
+volumes:
+  redis_data:
+    driver: local
+  local_pg_data:
+    driver: local
+  minio-data:
+
+

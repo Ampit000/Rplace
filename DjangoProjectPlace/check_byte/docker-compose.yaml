@@ -1,0 +1,18 @@
+services:
+  checker:
+    build: .
+    container_name: container_checker
+    restart: always
+    ports:
+      - "8888:8888"
+    networks:
+      - checker
+      - minio_check
+    env_file:
+      - .env
+
+networks:
+  checker:
+    external: true
+  minio_check:
+    external: true
